@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -eu
+bin=${DSH_BIN:-dsh}
+if [[ ${1-} == web ]]; then
+  shift
+  here=$(cd -- "$(dirname -- "$0")" && pwd)
+  args=(--patch "$here/engineer.yml" --patch "$here/lean.yml")
+  if [[ -n ${DSH_TRUSTED_HOST:-} ]]; then
+    args+=(--trusted-host "$DSH_TRUSTED_HOST")
+  fi
+  exec "$bin" web "${args[@]}" "$@"
+fi
+exec "$bin" "$@"

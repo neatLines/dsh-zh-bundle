@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+umask 077
+file="$(dirname -- "$0")/zh-thinking.mode"
+case "${1:-status}" in
+  auto|off) printf '%s\n' "$1" > "$file" ;;
+  status) ;;
+  *) echo 'Usage: zh-thinking [auto|off|status]' >&2; exit 2 ;;
+esac
+if [[ -e "$file" ]]; then cat "$file"; else echo auto; fi

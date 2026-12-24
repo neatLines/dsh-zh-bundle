@@ -1,0 +1,9 @@
+{
+  "name": "dsh-zh",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/progress.mjs && node test/zh-thinking.mjs",
+    "test:integration": "node test/integration.mjs"
+  }
+}

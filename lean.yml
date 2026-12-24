@@ -1,0 +1,7 @@
+- insert:
+    - id: lean-guidance
+      name: './lean.mjs'
+    - id: progress-guidance-v2
+      name: './progress.mjs'
+    - id: zh-thinking
+      name: './zh-thinking.mjs'

@@ -1,0 +1,4 @@
+zh-thinking.mode
+.env*
+node_modules/
+*.log

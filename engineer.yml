@@ -1,0 +1,3 @@
+- insert:
+    - id: engineer-guidance-v2
+      name: './engineer.mjs'

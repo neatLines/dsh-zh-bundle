@@ -1,0 +1,3 @@
+- insert:
+    - id: zh-thinking
+      name: './zh-thinking.mjs'
