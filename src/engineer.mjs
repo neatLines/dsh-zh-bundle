@@ -3,7 +3,7 @@ export const name = 'engineer-guidance'
 export const inject = ['systemPrompt']
 
 export function apply(ctx) {
-  const guidance = readFileSync(new URL('./engineer.txt', import.meta.url), 'utf8').trim()
+  const guidance = readFileSync(new URL('../prompts/engineer.txt', import.meta.url), 'utf8').trim()
   // The coding preset shadows deployment:persona-suffix with an empty string.
   ctx.systemPrompt.section({
     name: 'local:engineer-guidance',

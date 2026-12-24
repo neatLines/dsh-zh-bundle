@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {apply} from '../progress.mjs'
+import {apply} from '../src/progress.mjs'
 const hooks={}, agents=new Map()
 let get,clock=1_000_000
 Date.now=()=>clock

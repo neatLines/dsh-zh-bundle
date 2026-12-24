@@ -1,10 +1,12 @@
-const full='<system-reminder>本轮用户使用中文。调用工具前、收到工具结果后，推理中的自然语言从第一句起均用简体中文。代码、工具名、参数和值保持原样。不要把推理写进最终答复，继续遵循原任务的输出格式。</system-reminder>'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
 export const name = 'zh-thinking'
 export const inject = ['agents','subagents']
-const file = new URL('./zh-thinking.mode', import.meta.url)
+const full='<system-reminder>本轮用户使用中文。调用工具前、收到工具结果后，推理中的自然语言从第一句起均用简体中文。代码、工具名、参数和值保持原样。不要把推理写进最终答复，继续遵循原任务的输出格式。</system-reminder>'
+const file = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'zh-thinking.mode')
 const kind = 'local-zh-thinking'
 const prompt = '<system-reminder>推理使用简体中文，技术标识符保持原样。</system-reminder>'
 

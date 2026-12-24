@@ -1,59 +1,55 @@
-# dsh-zh
+# dsh-zh-bundle
 
-给 DeepSeek Harness（DSH）Web 模式使用的中文工程提示词和插件。通过 DSH 的 `--patch` 加载，无需修改安装包或启动代理。已在 Linux、Node.js 24 和 DSH 0.3.0-rc.4 上验证。
+DeepSeek Harness 的中文工程助手。通过 DSH 原生插件管理器加载，包含四个可独立启停的插件。无需外部服务或额外启动参数。
 
-## 快速启动
+## 安装
 
-先准备好可独立运行的 DSH 和模型配置。仓库本身无需安装 npm 依赖。
+当前版本适配 **DSH 0.3.0-rc.4**，已在 Linux、Node.js 24 和 Web Profile 下验证。使用命令行安装时，确保 `pnpm` 在 PATH 中。
 
-```bash
-git clone https://github.com/neatLines/dsh-zh.git
-cd dsh-zh
-./codex-remote-dsh web --host 127.0.0.1 --no-open
-```
-
-也可以直接运行下面的命令。
+从源码目录打包安装，或直接使用下载的同名压缩包。
 
 ```bash
-dsh web --patch "$PWD/engineer.yml" --patch "$PWD/lean.yml" --host 127.0.0.1 --no-open
+npm pack
+dsh plugin --profile web add "$PWD/dsh-zh-bundle-0.1.0.tgz"
+dsh web
 ```
 
-使用 Codex Remote 时，将 DSH 可执行文件路径指向仓库中 `codex-remote-dsh` 的绝对路径。包装脚本仅在首个参数为 `web` 时加载插件。服务环境找不到 dsh 时，将 `DSH_BIN` 设为原始 dsh 的绝对路径。
+发布到 npm 后，可直接使用包名安装。
 
-通过 Tailscale Serve 等转发访问时，可将 `DSH_TRUSTED_HOST` 设为浏览器实际访问的主机名和端口。它只传递给 `--trusted-host`，不会开启监听或配置转发。默认不添加额外可信主机。
+```bash
+dsh plugin --profile web add dsh-zh-bundle
+```
 
-## 功能与边界
+在 Web 侧边栏的插件页查找「DSH 中文工程助手」。没有启用热重载时，重启该 Profile 后应用变更。
 
-| 文件 | 作用 |
+## 功能
+
+| 插件 ID | 行为 |
 | --- | --- |
-| [engineer.txt](engineer.txt) | 主智能体的通用工程规则，包含任务推进、汇报、委派与验证。项目专属要求留给各自的 AGENTS.md。 |
-| [lean.mjs](lean.mjs) | 按段落名和 SHA-256 匹配已知系统提示词并中文化。保留动态模型名、工具名和并发限制。团队开关改变时重新选择协作指引，不开启团队功能。 |
-| [progress.mjs](progress.mjs) | 主智能体静默 90 秒后轻提醒，180 秒后加强提醒，此后约每 180 秒再提醒。包含可用的子智能体状态。只能在组装下一步上下文时生效，无法打断正在进行的长调用，也不保证准时汇报。 |
-| [zh-thinking.mjs](zh-thinking.mjs) | 对 csi-provider 下以 deepseek- 开头且未显式关闭推理的模型，根据用户语言添加提醒。子智能体可继承主会话语言。 |
+| `dsh-zh-bundle-engineer` | 为主智能体添加中文工程指引，涵盖执行、协作、验证和进度沟通。项目专属要求仍放在 AGENTS.md。 |
+| `dsh-zh-bundle-localization` | 中文化已知系统提示词，跟随团队协作开关，保留模型名、可用工具和并发限制。段落原文校验不匹配时保留原文。 |
+| `dsh-zh-bundle-progress` | 主智能体静默 90 秒后轻提醒，180 秒后加强提醒，之后每隔至少 180 秒再提醒。附带可用的子智能体状态。仅在组装下一步上下文时生效，无法打断长调用。 |
+| `dsh-zh-bundle-thinking` | 仅对 csi-provider 下名称以 deepseek- 开头且未显式关闭推理的模型生效。根据用户输入提醒模型使用中文，子智能体可继承主会话的语言。 |
 
-升级 DSH 后，原文发生变化的段落会保留原文。工具的参数定义和描述仍按 DSH 原样发送。修改提示词或插件代码后，重新启动加载它们的 DSH 进程。
+中文推理提醒采用消息级提示。连续两次检测到明显英文推理时补充短提示，若紧接着仍为英文则加强提示。检测到中文后重置计数。混合语言和长会话历史可能影响效果，无法保证推理语言。
 
-## 中文提醒
+## 配置
 
-```bash
-./zh-thinking status
-./zh-thinking off
-./zh-thinking auto
+可以在插件页独立关闭任一项，也可以在 Web Profile 的 `cordis.patch.yml` 中按 ID 覆盖。例如，仅关闭定时进度提醒时加入以下条目。
+
+```yaml
+- id: dsh-zh-bundle-progress
+  disabled: true
 ```
 
-默认 auto。开关写入本地忽略的 `zh-thinking.mode`，同一目录下的实例共享设置，下一步读取，无需重启。只需中文提醒时可单独加载 `zh-thinking.yml`，完整的 `lean.yml` 已包含它，请勿重复加载。
+工程指引中的阶段性汇报要求仍会保留。若需临时暂停中文推理提醒，将 `$DSH_HOME/zh-thinking.mode` 写为 `off`，写回 `auto` 或删除文件即可恢复。默认目录为 `~/.dsh`。同一 DSH_HOME 下的实例共享该开关，下一步读取，已写入会话的消息会保留。
 
-中文输入首次触发简短提示。连续两次检测到明显英文推理后再提醒，如果下一次仍为英文则升级为完整提示。检测到中文后重置计数。检测依赖启发式规则，代码和混合语言可能影响判断。
-
-这是消息级提示，没有使用推理预填充。关闭开关只停止新增提醒，不删除历史消息。长会话中的英文上下文仍可能影响输出。比较效果时建议使用新会话，或在保留原会话的前提下用压缩后的副本测试。
-
-## 验证与回退
+## 卸载
 
 ```bash
-npm test
-npm run test:integration
+dsh plugin --profile web remove dsh-zh-bundle
 ```
 
-单元测试覆盖进度阈值、子任务状态、语言切换和去重。集成测试使用临时 DSH_HOME 和本地模拟响应，需安装 DSH 并确保 127.0.0.1 的 19357 端口空闲。它验证团队模式切换、请求中的系统提示词和连续英文时的纠偏行为，不衡量真实模型正确率。
+## 开发验证
 
-要完全停用插件，恢复原始 dsh 启动命令并移除这两项 patch。仓库不包含服务凭据、私有会话、模型请求抓包或机器专属配置。
+在源码目录运行 `npm test` 和 `npm run test:integration`。集成测试使用临时 Profile 安装实际压缩包，通过本地模拟接口验证请求与工具循环，需确保 127.0.0.1 的 19357 端口空闲。测试不调用真实模型。

@@ -5,7 +5,8 @@ import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 const dir=mkdtempSync(join(tmpdir(),'dsh-zh-unit-'))
 process.on("exit",()=>rmSync(dir,{recursive:true,force:true}))
-copyFileSync(new URL('../zh-thinking.mjs',import.meta.url),join(dir,'zh-thinking.mjs'))
+copyFileSync(new URL('../src/zh-thinking.mjs',import.meta.url),join(dir,'zh-thinking.mjs'))
+process.env.DSH_HOME=dir
 const {apply}=await import(pathToFileURL(join(dir,'zh-thinking.mjs')))
 const mode=s=>writeFileSync(join(dir,'zh-thinking.mode'),s)
 const listeners=new Map()

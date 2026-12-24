@@ -1,9 +1,35 @@
 {
-  "name": "dsh-zh",
-  "private": true,
+  "name": "dsh-zh-bundle",
+  "version": "0.1.0",
+  "description": "Chinese coding guidance, localized system prompts, progress and reasoning language reminders for DSH.",
   "type": "module",
+  "engines": {
+    "dsh": "0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "cordis.patch.yml",
+    "src",
+    "prompts",
+    "locale"
+  ],
   "scripts": {
     "test": "node test/progress.mjs && node test/zh-thinking.mjs",
-    "test:integration": "node test/integration.mjs"
-  }
+    "test:integration": "node test/integration.mjs",
+    "prepublishOnly": "npm test && npm run test:integration"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "cordis",
+    "chinese"
+  ]
 }
