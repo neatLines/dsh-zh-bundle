@@ -64,9 +64,51 @@ function localize(section, policy) {
 }
 
 export function apply(ctx) {
+  const sessions = new WeakMap()
+  ctx.inject(['commands'], scope => {
+    scope.effect(() => scope.commands.register({
+      name: 'dsh-zh',
+      description: '查看当前会话的中文化规则命中情况',
+      input: { hint: 'status' },
+      handler({agent, rawInput}) {
+        if (rawInput.trim() && rawInput.trim() !== 'status') {
+          return {kind: 'error', text: '用法：/dsh-zh status'}
+        }
+        return {kind: 'success', text: describe(sessions.get(agent.session))}
+      },
+    }), 'dsh-zh:status')
+  })
   ctx.on('system-prompt/assemble', async (_, context, next) => {
     const result = await next()
     const policy = strategy(result.sections, context)
-    return { ...result, sections: result.sections.map(section => localize(section, policy)) }
+    const idle = new Set(rules.keys())
+    const stats = { matched: 0, changed: 0, missed: [], unknown: 0 }
+    const sections = result.sections.map(section => {
+      if (section.retire || section.complete || !section.text.trim()) return section
+      if (!rules.has(section.name)) {
+        stats.unknown++
+        return section
+      }
+      idle.delete(section.name)
+      const translated = localize(section, policy)
+      if (translated === section) stats.missed.push(section.name)
+      else stats.matched++
+      if (translated.text !== section.text) stats.changed++
+      return translated
+    })
+    const session = context.session ?? context.agent?.session
+    if (session) sessions.set(session, {...stats, idle: [...idle]})
+    return { ...result, sections }
   })
+}
+
+function describe(stats) {
+  if (!stats) return '当前会话尚无提示词组装记录。'
+  return [
+    '当前会话最近一次系统提示词组装（本插件阶段）',
+    '实际替换 ' + stats.changed + ' 条，原文匹配 ' + stats.matched + ' 条',
+    '原文不匹配，保留原文：' + (stats.missed.join('、') || '无'),
+    '未参与（未出现、已撤回或已完成）：' + (stats.idle.join('、') || '无'),
+    '未收录的活跃段落 ' + stats.unknown + ' 条',
+  ].join('\n')
 }

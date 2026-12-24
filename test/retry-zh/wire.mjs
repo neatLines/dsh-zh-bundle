@@ -1,3 +1,4 @@
+import {apply as progress} from '../../src/progress.mjs'
 import http from 'node:http'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
@@ -46,6 +47,17 @@ export function apply(ctx){
    const records=a.session.snapshotEvents().filter(e=>e.type==='user/message'&&e.data.source?.kind==='local-zh-recovery')
    assert.deepEqual(got,[[1,0],[1,0],[1,0],[1,0],[2,0],[2,1],[2,1],[2,2],[2,2],[2,2],[3,2],[3,2],[3,2],[3,2]])
    assert.equal(records.length,4)
+   // Replay only the first eight completed tool steps with a synthetic clock.
+   const events = a.session.snapshotEvents()
+   const results = events.filter(e=>e.type==='tool/result' && e.surfaceOp==='append')
+   assert.equal(results.length,13)
+   const window = events.slice(0,events.indexOf(results[7])+1)
+   const clock = Date.now()-61000
+   const session = {header:{}, snapshotEvents:()=>window.map(e=>({...e,time:clock}))}
+   let render
+   progress({on(){}, agents:new Map(), systemPrompt:{context(c){render=c.text}}})
+   assert.match(render({session}),/^进度提示.*工具返回 8 次，其中失败 0 次/)
+   console.log('TEST progress replay ok')
    await handle.dispose()
    console.log('TEST passed')
   }catch(e){console.log('TEST failed',e.stack?.slice(0,450))}finally{server.close()}

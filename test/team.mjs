@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 export const name='team-test'
-export const inject=['agents','agentPresets','agentTeams','systemPrompt']
+export const inject=['agents','agentPresets','agentTeams','systemPrompt','commands']
 export function apply(ctx){
  if(!process.env.DSH_HOME?.startsWith('/tmp/dsh-check-')) throw Error('Use isolated DSH_HOME')
  setTimeout(async()=>{
@@ -11,6 +11,11 @@ export function apply(ctx){
  for(const on of [false,true,false]){
  await ctx.agentTeams.setEnabled(agent,on)
  const a=await ctx.systemPrompt.assemble({agent,scope:agent,session:agent.session,modelSelection:{provider:'test',model:'test'}})
+ const status=await ctx.commands.execute(agent,'/dsh-zh status',[],new AbortController().signal)
+ console.log('TEST status',status?.result?.text)
+ assert.equal(status.result.kind,'success')
+ assert.match(status.result.text,/实际替换 [1-9]\d* 条/)
+ assert.match(status.result.text,/保留原文：无/)
  const text=a.sections.find(s=>s.name==='tool:subagent')?.text??''
  const count=a.tools.filter(t=>t.name.startsWith('team_task_')).length
  console.log('TEST',on,count,text.length,text.includes('普通模式'),text.includes('团队模式'))

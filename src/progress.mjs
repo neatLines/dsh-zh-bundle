@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 export const name = 'progress-guidance'
 export const inject = ['systemPrompt', 'agents']
 
@@ -14,20 +16,81 @@ function root(session) {
 }
 
 function reset(state, time) {
+  state.silentSteps = 0
+  state.completed = 0
+  state.failed = 0
+  state.settled = new Set()
+  state.repeat = 0
+  state.previous = null
   state.last = time
   state.soft = false
   state.strongAt = null
 }
 
-function record(state, {type, data, time}) {
+const polling = new Set(['wait_agent', 'job_output', 'job_list', 'list_agents'])
+
+function digest(value) {
+  return createHash('sha256').update(value).digest('hex')
+}
+
+function toolCall(state, data) {
+  // Only compare consecutive serial attempts. Never keep raw arguments or output.
+  const serial = state.pending.size === 0
+  if (!serial) state.previous = null
+  state.pending.set(data.callId, {
+    bash: data.name === 'bash',
+    key: serial && !polling.has(data.name)
+      ? digest(JSON.stringify([data.name, data.arguments])) : null,
+  })
+}
+
+function toolResult(state, message) {
+  const call = state.pending.get(message?.toolCallId)
+  if (!call) return
+  state.pending.delete(message.toolCallId)
+  state.completed++
+  const tail = message.content?.at(-1)?.text ?? ''
+  const failed = message.isError === true ||
+    (call.bash && /(?:^|\n)\[exit code: [1-9]\d*\]\s*$/.test(tail))
+  if (failed) state.failed++
+  const key = failed && call.key && !state.pending.size
+    ? digest(call.key + JSON.stringify(message.content)) : null
+  state.repeat = key ? (state.previous === key ? state.repeat + 1 : 1) : 0
+  state.previous = key
+}
+
+function delta(state) {
+  const facts = []
+  if (state.completed) facts.push('工具返回 ' + state.completed + ' 次，其中失败 ' + state.failed + ' 次')
+  if (state.settled.size) facts.push('收到 ' + state.settled.size + ' 个子任务的结束通知')
+  const since = state.reported ? '上次正文后' : '本轮开始后'
+  const summary = facts.length ? since + facts.join('，') + '。只说新增发现，不必复述计数。' : ''
+  return summary + (state.repeat >= 3
+    ? '相同操作已连续多次返回相同失败。说明阻塞并检查假设或改用其他方法。' : '')
+}
+
+function record(state, {type, data, time, surfaceOp}) {
   if (type === 'turn/start') {
+    state.pending = new Map()
+    state.reported = false
     state.children = new Map()
     reset(state, time)
   } else if (type === 'turn/end') {
     state.children = null
   } else if (!state.children) return
   else if (type === 'assistant/message') {
-    if (data.message.content.some(b => b.type === 'text' && b.text.trim())) reset(state, time)
+    if (data.interrupted) return
+    const blocks = data.message.content
+    if (blocks.some(b => b.type === 'text' && b.text.trim())) {
+      reset(state, time)
+      state.reported = true
+    } else if (blocks.some(b => b.type === 'tool-call')) {
+      state.silentSteps++
+    }
+  } else if (type === 'tool/call') {
+    toolCall(state, data)
+  } else if (type === 'tool/result' && surfaceOp === 'append') {
+    toolResult(state, data.message)
   } else if (type === 'subagent/catalog') {
     const label = /^[a-z][a-z0-9-]{0,31}$/.test(data.name ?? '') ? data.name : '子任务' + (state.children.size + 1)
     state.children.set(data.childId, {label})
@@ -35,6 +98,7 @@ function record(state, {type, data, time}) {
     const source = data.source
     if (source?.kind === 'subagent-settled') {
       const child = state.children.get(source.senderSessionId)
+      if (child) state.settled.add(source.senderSessionId)
       if (child && !child.runId) child.end = source.stopReason
     }
     // A preview or a retry can read the provider repeatedly. Only count committed snapshots.
@@ -111,10 +175,10 @@ export function apply(ctx) {
         if (state.strongAt !== null && now - state.strongAt < 180_000) return ''
         // Distinguish consecutive snapshots even if wait_agent spans a whole interval.
         hint = strong + '已连续静默至少 ' + Math.floor(elapsed / 60_000) + ' 分钟。若还要调用工具或继续等待，请先在本次回复正文中用一两句话说明已确认的进展、当前阻塞或下一步，再在同一回复中继续工作。'
-      } else if (elapsed >= 90_000 && !state.soft) {
+      } else if (!state.soft && (elapsed >= 90_000 || (elapsed >= 60_000 && state.silentSteps >= 8))) {
         hint = soft + '在下个自然节点简短同步值得用户了解的新发现、当前进展或等待原因，然后继续工作。'
       } else return ''
-      return hint + '若能交付就直接给结果。尊重静默要求，不编造进度，不重复旧消息。' + summarize(state.children,ctx.agents)
+      return hint + delta(state) + '若能交付就直接给结果。尊重静默要求，不编造进度，不重复旧消息。' + summarize(state.children,ctx.agents)
     },
   })
 }

@@ -1,15 +1,22 @@
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const source = fileURLToPath(new URL('../', import.meta.url))
-for (const patch of ['team.yml', 'system-wire.yml', 'retry-zh/production.yml']) {
+const lab = process.argv.includes('--lab')
+const patches = lab ? ['lab/lab.yml'] : ['team.yml', 'system-wire.yml', 'retry-zh/production.yml']
+for (const patch of patches) {
   console.log('Running', patch)
   const home = mkdtempSync(patch === 'team.yml' ? '/tmp/dsh-check-' : '/tmp/dsh-zh-')
   try {
+    if (lab) {
+      const folder = join(home, '.agents/skills/probe')
+      mkdirSync(folder, {recursive: true})
+      writeFileSync(join(folder, 'SKILL.md'), '---\nname: probe\ndescription: Synthetic fixture PROBE_SKILL_KEEP\n---\nNo action.\n')
+    }
     const bin = process.env.DSH_BIN || 'dsh'
     const env = { PATH: process.env.PATH, HOME: home, DSH_HOME: home, LOCAL_DSH_TEST_KEY: 'local' }
     const run = (...args) => execFileSync(bin, args, {cwd: home, env, encoding: 'utf8', timeout: 30000})
@@ -40,7 +47,7 @@ for (const patch of ['team.yml', 'system-wire.yml', 'retry-zh/production.yml']) 
     })
     await new Promise((resolve, reject) => {
       let passed = false
-      const timer = setTimeout(() => child.kill('SIGKILL'), 20000)
+      const timer = setTimeout(() => child.kill('SIGKILL'), lab ? 45000 : 20000)
       child.on('error', reject)
       child.on('close', () => {
         clearTimeout(timer)

@@ -1,0 +1,15 @@
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      csi-provider:
+        displayName: Local
+        apiKeyEnv: LOCAL_DSH_TEST_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:19357/v1
+        models:
+          - id: DeepSeek-V4.1-Flash-1214
+            name: Local test
+- insert:
+    - id: isolated-lab
+      name: './lab.mjs'
