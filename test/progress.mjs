@@ -22,7 +22,7 @@ clock+=89999
 assert.equal(get(),'')
 clock++
 const hint=get()
-assert.match(hint,/^进度提示/)
+assert.equal(hint,'请简短说明已确认的进展，以及接下来要解决的问题，然后继续执行原任务。')
 assert.equal(get(),hint)
 commit(hint)
 mount()
@@ -37,7 +37,8 @@ clock++
 assert.match(get(),/checker（状态未确认）/)
 send('user/message',{source:{kind:'subagent-settled',senderSessionId:'b',stopReason:'completed'}})
 const strong=get()
-assert.match(strong,/^进度检查：用户已等待 3 分钟/)
+const expected='继续调用工具之前，请先输出一段用户可见的进度说明。说明已确认的进展，以及接下来要解决的问题。随后继续执行原任务。'
+assert.equal(strong.split('\n')[0],expected)
 assert.match(strong,/reader（运行中）/)
 assert.match(strong,/checker（本轮已结束）/)
 assert.ok(!strong.includes('bad'))
@@ -55,12 +56,37 @@ assert.match(get(),/6 分钟.*\n.*reader（失败）/)
 commit(get())
 say('已收到结果')
 clock+=90000
-assert.match(get(),/^进度提示/)
+assert.equal(get().split('\n')[0],hint)
 send('turn/end')
 assert.equal(get(),'')
 send('turn/start')
 clock+=250000
-assert.match(get(),/^进度检查/)
+assert.equal(get(),expected)
+commit(get())
+mount()
+clock+=179999
+assert.equal(get(),'')
+clock++
+assert.equal(get(),expected+'用户已等待 7 分钟。')
+commit(get())
+clock+=180000
+assert.equal(get(),expected+'用户已等待 10 分钟。')
+send('turn/start')
+clock+=180000
+commit('继续调用工具之前，请先输出一段用户可见的进度说明。说明当前已完成的工作和下一步行动，随后继续执行原任务。')
+mount()
+clock+=179999
+assert.equal(get(),'')
+clock++
+assert.equal(get(),expected+'用户已等待 6 分钟。')
+send('turn/start')
+clock+=180000
+commit('进度检查：用户已等待 3 分钟。先用一两句话说明进展或阻塞，再继续执行。')
+mount()
+clock+=179999
+assert.equal(get(),'')
+clock++
+assert.equal(get(),expected+'用户已等待 6 分钟。')
 assert.ok(!get().includes('reader'))
 console.log('thresholds, repeat, reset, reload, children passed')
 
@@ -93,3 +119,13 @@ assert.equal(get(),'')
 clock+=30000
 assert.equal(get(),hint)
 console.log('Early threshold, tool independence and reset passed')
+
+send('turn/start')
+clock+=90000
+commit('进度提示：在下个自然节点简短同步新增进展，然后继续工作。已完成就直接交付，用户要求静默时跳过汇报。')
+mount()
+clock+=89999
+assert.equal(get(),'')
+clock++
+assert.equal(get(),expected)
+console.log('Legacy soft reminder restored without duplicate prompt')

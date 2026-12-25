@@ -1,6 +1,6 @@
 {
   "name": "dsh-zh-bundle",
-  "version": "0.2.3",
+  "version": "0.2.6",
   "description": "Chinese coding guidance, localized system prompts and progress reminders for DSH.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",

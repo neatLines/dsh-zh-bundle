@@ -2,8 +2,11 @@ export const name = 'progress-guidance'
 export const inject = ['systemPrompt', 'agents']
 
 const section = 'progress:checkpoint'
-const soft = '进度提示：'
-const strong = '进度检查：'
+const soft = '请简短说明已确认的进展，以及接下来要解决的问题，然后继续执行原任务。'
+const legacySoft = '进度提示：'
+const strongPrefix = '继续调用工具之前，请先输出一段用户可见的进度说明。'
+const strong = strongPrefix + '说明已确认的进展，以及接下来要解决的问题。随后继续执行原任务。'
+const legacyStrong = '进度检查：'
 const ends = new Map([
   ['completed', '本轮已结束'], ['error', '失败'], ['aborted', '已停止'],
   ['max-tokens', '达到令牌上限'], ['refusal', '未接受任务'],
@@ -44,8 +47,8 @@ function record(state, {type, data, time}) {
     // A preview or a retry can read the provider repeatedly. Only count committed snapshots.
     if (source?.kind !== 'runtime-context') return
     const hint = source.sections?.find(s => s.name === section)?.text
-    if (hint?.startsWith(soft)) state.soft = true
-    if (hint?.startsWith(strong)) {
+    if (hint?.startsWith(soft) || hint?.startsWith(legacySoft)) state.soft = true
+    if (hint?.startsWith(strongPrefix) || hint?.startsWith(legacyStrong)) {
       state.strongAt = time
     }
   }
@@ -114,11 +117,12 @@ export function apply(ctx) {
       if (elapsed >= 180_000) {
         if (state.strongAt !== null && now - state.strongAt < 180_000) return ''
         // Distinguish consecutive snapshots even if wait_agent spans a whole interval.
-        hint = strong + '用户已等待 ' + Math.floor(elapsed / 60_000) + ' 分钟。先用一两句话说明进展或阻塞，再继续执行。'
+        hint = strong
+        if (state.strongAt !== null) hint += '用户已等待 ' + Math.floor(elapsed / 60_000) + ' 分钟。'
       } else if (!state.soft && (elapsed >= 90_000 || (elapsed >= 60_000 && state.silentSteps >= 8))) {
-        hint = soft + '在下个自然节点简短同步新增进展，然后继续工作。'
+        hint = soft
       } else return ''
-      return hint + '已完成就直接交付，用户要求静默时跳过汇报。' + summarize(state.children,ctx.agents)
+      return hint + summarize(state.children,ctx.agents)
     },
   })
 }

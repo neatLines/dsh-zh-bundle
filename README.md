@@ -10,7 +10,7 @@ DeepSeek Harness 的中文工程助手。通过 DSH 原生插件管理器加载�
 
 ```bash
 npm pack
-dsh plugin --profile web add "$PWD/dsh-zh-bundle-0.2.3.tgz"
+dsh plugin --profile web add "$PWD/dsh-zh-bundle-0.2.6.tgz"
 dsh web
 ```
 
