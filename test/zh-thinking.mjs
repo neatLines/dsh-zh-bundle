@@ -21,7 +21,7 @@ async function check(agent,messages,expected,overrides={}){
  assert.equal(res.messages.length,messages.length+Number(expected))
  if(expected){
   const hint=res.messages.find(m=>m.source?.kind==='local-zh-thinking')
-  const text='<system-reminder>推理使用简体中文，技术标识符保持原样。</system-reminder>'
+  const text='<system-reminder>当前工作语言为简体中文，代码及标识符保持原样。</system-reminder>'
   assert.equal(hint.source.kind,'local-zh-thinking')
   assert.equal(hint.content[0].text,text)
   assert.equal(hint.source.sections[0].text,text)

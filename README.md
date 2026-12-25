@@ -10,7 +10,7 @@ DeepSeek Harness 的中文工程助手。通过 DSH 原生插件管理器加载�
 
 ```bash
 npm pack
-dsh plugin --profile web add "$PWD/dsh-zh-bundle-0.2.1.tgz"
+dsh plugin --profile web add "$PWD/dsh-zh-bundle-0.2.2.tgz"
 dsh web
 ```
 
@@ -31,7 +31,7 @@ dsh plugin --profile web add dsh-zh-bundle
 | `dsh-zh-bundle-progress` | 主智能体静默 90 秒，或静默 60 秒且连续至少 8 轮只调用工具时轻提醒，180 秒后加强提醒，之后每隔至少 180 秒再提醒。附带可用的子智能体状态。仅在组装下一步上下文时生效，无法打断长调用。 |
 | `dsh-zh-bundle-thinking` | 仅对 csi-provider 下名称以 deepseek- 开头且未显式关闭推理的模型生效。根据用户输入提醒模型使用中文，子智能体可继承主会话的语言。 |
 
-中文推理提醒采用消息级提示。连续两次检测到明显英文推理时补充短提示，若紧接着仍为英文则加强提示。检测到中文后重置计数。混合语言和长会话历史可能影响效果，无法保证推理语言。
+中文推理提醒采用消息级提示。首次明确检测到英文推理后，在下一步补充短提示。此后每连续 4 步英文再提醒一次，检测到中文后恢复首次触发规则。混合语言和长会话历史可能影响效果，无法保证推理语言。
 
 ## 进度及诊断
 

@@ -5,10 +5,10 @@ import { join } from 'node:path'
 
 export const name = 'zh-thinking'
 export const inject = ['agents','subagents']
-const full='<system-reminder>本轮用户使用中文。调用工具前、收到工具结果后，推理中的自然语言从第一句起均用简体中文。代码、工具名、参数和值保持原样。不要把推理写进最终答复，继续遵循原任务的输出格式。</system-reminder>'
 const file = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'zh-thinking.mode')
 const kind = 'local-zh-thinking'
-const prompt = '<system-reminder>推理使用简体中文，技术标识符保持原样。</system-reminder>'
+const prompt = '<system-reminder>当前工作语言为简体中文，代码及标识符保持原样。</system-reminder>'
+const legacyPrompt = '<system-reminder>推理使用简体中文，技术标识符保持原样。</system-reminder>'
 
 function detect(s){
  const t=s.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`|https?:\/\/\S+|\b[\w.-]+(?:_|\/)[\w./-]+\b/g,' ')
@@ -22,19 +22,13 @@ function detect(s){
 function label(message){
  return detect(message.content.filter(b=>b.type==='reasoning').map(b=>b.text).join('\n'))
 }
-// The session event commits the new stage. Proposing a reminder never advances it.
-function reset(stage='initial'){
-  return {stage, english:0}
+// First drift gets a short reminder. Only a committed reminder starts the cooldown.
+function reset(interval = 1) {
+  return {interval, english: 0}
 }
-function advance(state,language){
-  if(language==='Z')return reset()
-  if(language!=='E')return reset(state.stage==='short'?'initial':state.stage)
-  return {...state,english:Math.min(2,state.english+1)}
-}
-function needed({stage,english}){
-  if(stage==='short' && english===1)return 'full'
-  if(english<2)return null
-  return stage==='initial'?'short':'full'
+function advance(state, language) {
+  if (language === 'Z') return reset()
+  return {interval: state.interval, english: language === 'E' ? state.english + 1 : 0}
 }
 
 function enabled() {
@@ -61,17 +55,17 @@ export function apply(ctx) {
     }
     const record=states.get(session)
     return record && session.surface.nodes.includes(record.seq) &&
-      record.data.content[0]?.text===prompt
+      [prompt, legacyPrompt].includes(record.data.content[0]?.text)
   }
   const drift=new WeakMap()
   const correction='local-zh-recovery'
   function observe(session,event){
     const source=event.data?.source?.kind
-    if(event.type==='assistant/message'){
+    if(event.type==='assistant/message' && !event.data.interrupted){
       drift.set(session,advance(drift.get(session),label(event.data.message)))
     }else if(event.type==='user/message'){
       if(source===kind)drift.set(session,reset())
-      if(source===correction)drift.set(session,reset(event.data.content[0]?.text===full?'full':'short'))
+      if(source===correction)drift.set(session,reset(4))
     }
   }
   function restore(session){
@@ -117,10 +111,11 @@ export function apply(ctx) {
     }
     restore(agent.session)
     const same=Boolean(state(agent.session))===zh
-    const recover=same && zh && needed(drift.get(agent.session))
+    const {english, interval} = drift.get(agent.session)
+    const recover = same && zh && english >= interval
     if (same && !recover) return decision
     const sourceKind=recover?correction:kind
-    const text=recover==='full' ? full : zh ? prompt : '<system-reminder>Previous reasoning language preference cleared. Follow the current user language.</system-reminder>'
+    const text=zh ? prompt : '<system-reminder>Previous reasoning language preference cleared. Follow the current user language.</system-reminder>'
     const hint = {
       role:'user', id:randomUUID(), content:[{type:'text',text}],
       source:{kind:sourceKind,form:'snapshot',sections:[{name:sourceKind,text}]}

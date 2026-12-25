@@ -13,10 +13,10 @@ export function apply(ctx){
   const j=JSON.parse(raw)
   const index=j.messages.findIndex(m=>m.role==='user' && JSON.stringify(m.content).includes('查询一次工具'))
   const last=j.messages[index+1]??{}
-  const active=JSON.stringify(last).includes('推理使用简体中文，技术标识符保持原样。')
+  const active=JSON.stringify(last).includes('当前工作语言为简体中文，代码及标识符保持原样。')
   const isTool=j.messages.some(m=>m.role==='tool')
   const main=Boolean(j.tools?.length)
-  const count=JSON.stringify(j.messages).split('推理使用简体中文，技术标识符保持原样。').length-1
+  const count=JSON.stringify(j.messages).split('当前工作语言为简体中文，代码及标识符保持原样。').length-1
   if(main){
    const cleared=JSON.stringify(j.messages).split('Previous reasoning language preference cleared.').length-1
    const full=JSON.stringify(j.messages).split('本轮用户使用中文。调用工具前').length-1
@@ -45,7 +45,7 @@ export function apply(ctx){
    }
    console.log('TEST received',JSON.stringify(got));console.log('TEST events',a.session.snapshotEvents().slice(-6).map(e=>e.type).join(','))
    const records=a.session.snapshotEvents().filter(e=>e.type==='user/message'&&e.data.source?.kind==='local-zh-recovery')
-   assert.deepEqual(got,[[1,0],[1,0],[1,0],[1,0],[2,0],[2,1],[2,1],[2,2],[2,2],[2,2],[3,2],[3,2],[3,2],[3,2]])
+   assert.deepEqual(got,[1,2,2,2,2,2,3,3,3,4,4,4,5,5].map(n=>[n,0]))
    assert.equal(records.length,4)
    // Replay only the first eight completed tool steps with a synthetic clock.
    const events = a.session.snapshotEvents()
