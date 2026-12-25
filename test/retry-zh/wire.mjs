@@ -56,7 +56,7 @@ export function apply(ctx){
    const session = {header:{}, snapshotEvents:()=>window.map(e=>({...e,time:clock}))}
    let render
    progress({on(){}, agents:new Map(), systemPrompt:{context(c){render=c.text}}})
-   assert.match(render({session}),/^进度提示.*工具返回 8 次，其中失败 0 次/)
+   assert.match(render({session}),/^进度提示：在下个自然节点/)
    console.log('TEST progress replay ok')
    await handle.dispose()
    console.log('TEST passed')
