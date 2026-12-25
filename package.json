@@ -1,7 +1,7 @@
 {
   "name": "dsh-zh-bundle",
-  "version": "0.2.2",
-  "description": "Chinese coding guidance, localized system prompts, progress and reasoning language reminders for DSH.",
+  "version": "0.2.3",
+  "description": "Chinese coding guidance, localized system prompts and progress reminders for DSH.",
   "type": "module",
   "engines": {
     "dsh": "0.3.0-rc.4"
@@ -18,7 +18,7 @@
     "locale"
   ],
   "scripts": {
-    "test": "node test/progress.mjs && node test/zh-thinking.mjs && node test/diagnostics.mjs",
+    "test": "node test/progress.mjs && node test/diagnostics.mjs",
     "test:integration": "node test/integration.mjs",
     "prepublishOnly": "npm test && npm run test:integration",
     "experiment": "node test/integration.mjs --lab"

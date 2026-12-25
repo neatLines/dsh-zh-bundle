@@ -5,5 +5,3 @@
       name: './src/localization.mjs'
     - id: dsh-zh-bundle-progress
       name: './src/progress.mjs'
-    - id: dsh-zh-bundle-thinking
-      name: './src/zh-thinking.mjs'

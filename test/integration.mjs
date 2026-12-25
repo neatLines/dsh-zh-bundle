@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const source = fileURLToPath(new URL('../', import.meta.url))
 const lab = process.argv.includes('--lab')
-const patches = lab ? ['lab/lab.yml'] : ['team.yml', 'system-wire.yml', 'retry-zh/production.yml']
+const patches = lab ? ['lab/lab.yml'] : ['team.yml', 'system-wire.yml']
 for (const patch of patches) {
   console.log('Running', patch)
   const home = mkdtempSync(patch === 'team.yml' ? '/tmp/dsh-check-' : '/tmp/dsh-zh-')
@@ -28,9 +28,10 @@ for (const patch of patches) {
     assert.ok(manifest.dsh.profile.bundles.includes('dsh-zh-bundle'))
     const dump = () => run('web', '--dump-config')
     const config = dump()
-    for (const id of ['engineer', 'localization', 'progress', 'thinking']) {
+    for (const id of ['engineer', 'localization', 'progress']) {
       assert.equal(config.split('id: dsh-zh-bundle-' + id).length, 2)
     }
+    assert.ok(!config.includes('id: dsh-zh-bundle-thinking'))
     const override = join(profile, 'cordis.patch.yml')
     if (patch === 'team.yml') {
       const original = readFileSync(override, 'utf8')
@@ -39,7 +40,7 @@ for (const patch of patches) {
       assert.match(progress, /^  disabled: true$/m)
       writeFileSync(override, original)
     }
-    // Only the synthetic test harness is an overlay. All four plugins come from the installed package.
+    // Only the synthetic test harness is an overlay. All three plugins come from the installed package.
     const args = ['web', '--patch', join(source, 'test', patch), '--no-open', '--port', '0']
     const child = spawn(bin, args, {
       cwd: home, env,
