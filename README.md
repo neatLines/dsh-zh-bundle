@@ -4,7 +4,7 @@ DeepSeek Harness 的中文工程助手。通过 DSH 原生插件管理器加载�
 
 ## 安装
 
-当前版本适配 **DSH 0.3.0-rc.4**，已在 Linux、Node.js 24 和 Web Profile 下验证。使用命令行安装时，确保 `pnpm` 在 PATH 中。
+支持的 DSH 版本范围为 `^0.3.0-rc.4`，从 `0.3.0-rc.4` 起覆盖后续 0.3.x 版本，排除 0.4.0 及其预发布版本。已在 Linux、Node.js 24 和 DSH 0.3.0-rc.4 的 Web Profile 下验证。使用命令行安装时，确保 `pnpm` 在 PATH 中。
 
 从源码目录打包安装，或直接使用下载的同名压缩包。
 
