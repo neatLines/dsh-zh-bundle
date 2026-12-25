@@ -58,3 +58,9 @@ dsh plugin --profile web remove dsh-zh-bundle
 在源码目录运行 `npm test` 和 `npm run test:integration`。集成测试使用临时 Profile 安装实际压缩包，通过本地模拟接口验证请求与工具循环，需确保 127.0.0.1 的 19357 端口空闲。测试不调用真实模型。
 
 运行 `npm run experiment` 可单独验证时间与技能目录中文化，以及隐藏编辑工具时的跨工具指引裁剪。实验仅使用本地模拟响应，实验代码不随 npm 包分发。
+
+## 许可
+
+本项目的原创部分采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，标识为 `LicenseRef-MITNC-1.0`。该许可允许符合条件的使用者商用，并对第 2 条定义的主体设有限制。完整条款见 [LICENSE](LICENSE)。
+
+项目中译自或改编自 DeepSeek Harness 的上游内容沿用其 MIT 许可，详见 [第三方声明](THIRD_PARTY_NOTICES.txt)。
